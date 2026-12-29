@@ -1,20 +1,20 @@
 import { useLayoutEffect, useState } from 'preact/hooks'
-import { MARKS, TINTS, UNITS, type Friend, type FriendInput, type Unit } from '../../shared/types.js'
-import { Choice, Glyph } from '../parts.js'
+import { MARKS, TINTS, UNITS, type Friend, type FriendInput, type Rhythm, type Unit } from '../../shared/types.js'
+import { MorphBar } from '../MorphBar.js'
+import { Glyph } from '../parts.js'
 import { shrink } from '../photo.js'
 import { finish } from '../router.js'
 import { tileId } from '../stage/scenes.js'
 import { draft, renameTile } from '../stage/Stage.js'
 import { addFriend, attempt, editFriend, friends, removeFriend, say, today } from '../store.js'
+import { rhythm } from '../words.js'
 
-const RHYTHMS = [
-  { value: '1 week', label: 'Weekly' },
-  { value: '2 week', label: '2 weeks' },
-  { value: '1 month', label: 'Monthly' },
-  { value: '3 month', label: '3 months' },
-  { value: 'custom', label: 'Custom' },
-] as const
-type RhythmKey = (typeof RHYTHMS)[number]['value']
+const PERIODS: (Rhythm & { label: string })[] = [
+  { every: 1, unit: 'week', label: 'Weekly' },
+  { every: 2, unit: 'week', label: '2 weeks' },
+  { every: 1, unit: 'month', label: 'Monthly' },
+  { every: 3, unit: 'month', label: '3 months' },
+]
 
 export function Form({ f }: { f?: Friend }) {
   const count = friends.value.length
@@ -22,8 +22,8 @@ export function Form({ f }: { f?: Friend }) {
     name: '', tint: TINTS[count % TINTS.length]!, mark: MARKS[count % MARKS.length]!, photo: null,
     every: 2, unit: 'week', note: '', lastContact: today.value, snoozedUntil: null, paused: false,
   })
-  const preset = RHYTHMS.find(r => r.value === `${form.every} ${form.unit}`)?.value ?? 'custom'
-  const [rhythm, setRhythm] = useState<RhythmKey>(preset)
+  const period = PERIODS.findIndex(p => p.every === form.every && p.unit === form.unit)
+  const [custom, setCustom] = useState(period < 0)
   const [busy, setBusy] = useState(false)
   const set = (change: Partial<FriendInput>) => setForm(old => ({ ...old, ...change }))
 
@@ -41,7 +41,6 @@ export function Form({ f }: { f?: Friend }) {
         const change = Object.fromEntries(
           (Object.keys(form) as (keyof FriendInput)[]).filter(k => form[k] !== f[k]).map(k => [k, form[k]]),
         )
-        delete change.id
         if (Object.keys(change).length) await editFriend(f.id, change)
         await finish(`/f/${f.id}`)
       } else {
@@ -105,16 +104,17 @@ export function Form({ f }: { f?: Friend }) {
           </label>
         </fieldset>
 
-        <Choice
-          legend="Stay in touch" options={RHYTHMS} value={rhythm}
-          onPick={value => {
-            setRhythm(value)
-            if (value === 'custom') return
-            const [every, unit] = value.split(' ')
-            set({ every: Number(every), unit: unit as Unit })
+        <MorphBar
+          label="Remind me" min={0} max={PERIODS.length - 1} value={custom ? null : period}
+          format={i => rhythm(PERIODS[i]!)} text={form.every > 0 ? rhythm(form) : 'Custom'} labels={PERIODS.map(p => p.label)}
+          onPick={i => {
+            setCustom(false)
+            set({ every: PERIODS[i]!.every, unit: PERIODS[i]!.unit })
           }}
         />
-        {rhythm === 'custom' && (
+        {!custom ? (
+          <button type="button" class="button small quiet other" onClick={() => setCustom(true)}>Custom</button>
+        ) : (
           <div class="custom">
             <span>Every</span>
             <input

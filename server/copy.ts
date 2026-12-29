@@ -29,6 +29,25 @@ function names(list: string[]) {
   return `${list.slice(0, 2).join(', ')} and ${list.length - 2} others`
 }
 
+export interface DueEvent {
+  id: string
+  friendId: string
+  name: string
+  title: string
+}
+
+export function composeEvents(events: DueEvent[], day: Day, late = false): Message {
+  const [e] = events as [DueEvent]
+  const onePerson = events.every(x => x.friendId === e.friendId)
+  const common = { tag: `event-${day}`, url: onePerson ? `/f/${e.friendId}` : '/', ...(onePerson && { friendId: e.friendId }) }
+  if (events.length === 1) return { ...common, title: `${e.name}: ${e.title}`, body: late ? 'It was yesterday. Still a good moment to ask.' : "It's today. Good moment to say something." }
+  return {
+    ...common,
+    title: onePerson ? `Big day for ${e.name}` : 'Big day for your people',
+    body: events.map(x => (onePerson ? x.title : `${x.name}: ${x.title}`)).join('\n'),
+  }
+}
+
 export function compose(due: FriendRow[], today: Day, badge: number): Message {
   if (due.length > 1) {
     return {

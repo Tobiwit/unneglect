@@ -13,7 +13,9 @@ export interface Message {
   url: string
   /** friends currently due, for the app badge */
   badge?: number
-  /** set for single-friend reminders, enables quick actions */
+  /** notifications with the same tag replace each other */
+  tag?: string
+  /** set when it's about one friend, enables quick actions */
   friendId?: string
   snoozeUntil?: string
 }

@@ -7,6 +7,7 @@ import { cleanKey, hash, newKey } from './vault.js'
 
 const COOKIE = 'unneglect'
 const MAX_FRIENDS = 200
+const MAX_EVENTS = 50
 const MAX_PHOTO = 120_000 // base64 characters, ~90 KB
 const MAX_BODY = 200_000
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
@@ -145,7 +146,7 @@ async function route(req: Request, db: Db, via: Send): Promise<Response> {
   if (on('PATCH', '/me')) {
     const body = await readBody(req)
     const hour = body.remindHour ?? me.remindHour
-    if (!Number.isInteger(hour) || (hour as number) < 6 || (hour as number) > 21) throw new Fail(400, "That time doesn't work")
+    if (!Number.isInteger(hour) || (hour !== 0 && (hour as number) < 6) || (hour as number) > 23) throw new Fail(400, "That time doesn't work")
     await db.query('update accounts set remind_hour = $2, tz = $3 where id = $1', [me.id, hour, 'tz' in body ? readTz(body.tz) : me.tz])
     return json({ ok: true })
   }
@@ -188,7 +189,7 @@ async function route(req: Request, db: Db, via: Send): Promise<Response> {
     return json(toFriend((await getFriend(db, me.id, row!.id))!), 201)
   }
 
-  const [, id, action] = path.match(/^\/friends\/([^/]+)(?:\/(\w+))?$/) ?? []
+  const [, id, action, eventId] = path.match(/^\/friends\/([^/]+)(?:\/(\w+)(?:\/([^/]+))?)?$/) ?? []
   if (!id || !UUID.test(id)) throw new Fail(404, 'Not found')
 
   if (req.method === 'GET' && action === 'photo') {
@@ -211,6 +212,20 @@ async function route(req: Request, db: Db, via: Send): Promise<Response> {
     const { until } = await readBody(req)
     if (!isDay(until) || until <= today || until > add(today, 24, 'month')) throw new Fail(400, 'Pick a day after today')
     await db.query('update friends set snoozed_until = $2::date where id = $1', [id, until])
+    return json(toFriend((await getFriend(db, me.id, id))!))
+  }
+
+  if (req.method === 'POST' && action === 'events' && !eventId) {
+    const { title, day } = await readBody(req)
+    if (typeof title !== 'string' || !title.trim() || title.length > 80) throw new Fail(400, 'Give the event a short title')
+    if (!isDay(day) || day < today || day > add(today, 60, 'month')) throw new Fail(400, 'Pick today or a later day')
+    if (friend.events.length >= MAX_EVENTS) throw new Fail(409, `${MAX_EVENTS} events per person is the limit`)
+    await db.query('insert into events (friend_id, title, day) values ($1, $2, $3::date)', [id, title.trim(), day])
+    return json(toFriend((await getFriend(db, me.id, id))!), 201)
+  }
+
+  if (req.method === 'DELETE' && action === 'events' && eventId && UUID.test(eventId)) {
+    await db.query('delete from events where id = $1 and friend_id = $2', [eventId, id])
     return json(toFriend((await getFriend(db, me.id, id))!))
   }
 

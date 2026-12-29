@@ -25,7 +25,7 @@ const RADIUS = 20
 const FONT = '"Schibsted Grotesk Variable", system-ui, sans-serif'
 
 /** Critically damped spring: eases out, never bounces, keeps its velocity when retargeted. */
-class Spring {
+export class Spring {
   v = 0
   constructor(public x: number, public to = x, public speed = 12) {}
   step(dt: number) {

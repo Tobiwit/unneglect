@@ -76,3 +76,26 @@ test('only accepts real push services and stores subscriptions sealed', async ()
   const [row] = await env.db.query<{ sealed: string }>('select sealed from devices')
   expect(Buffer.from(row!.sealed, 'base64').toString()).not.toContain('apple')
 })
+
+test('adds and removes events, only for your own friends', async () => {
+  const a = await user()
+  const b = await user()
+  const today = localNow('Europe/Berlin').day
+  const later = `${Number(today.slice(0, 4)) + 1}-06-01`
+  const { data: f } = await a('POST', '/friends', person())
+  expect(f.events).toEqual([])
+
+  await a('POST', `/friends/${f.id}/events`, { title: ' Moving day ', day: later })
+  const { status, data } = await a('POST', `/friends/${f.id}/events`, { title: 'Exam', day: today })
+  expect(status).toBe(201)
+  expect(data.events).toMatchObject([{ title: 'Exam', day: today }, { title: 'Moving day', day: later }])
+
+  for (const bad of [{ title: ' ', day: later }, { title: 'x'.repeat(81), day: later }, { title: 'Exam', day: '2020-01-01' }, { title: 'Exam' }]) {
+    expect((await a('POST', `/friends/${f.id}/events`, bad)).status, JSON.stringify(bad)).toBe(400)
+  }
+  const path = `/friends/${f.id}/events/${data.events[0].id}`
+  expect((await b('POST', `/friends/${f.id}/events`, { title: 'Hi', day: later })).status).toBe(404)
+  expect((await b('DELETE', path)).status).toBe(404)
+  expect((await a('DELETE', path)).data.events).toMatchObject([{ title: 'Moving day' }])
+  expect((await a('GET', '/state')).data.friends[0].events).toHaveLength(1)
+})

@@ -1,12 +1,12 @@
-import { useState } from 'preact/hooks'
+import { useRef, useState } from 'preact/hooks'
 import { api } from '../api.js'
+import { MorphBar } from '../MorphBar.js'
 import { Choice } from '../parts.js'
 import { disable, enable, needsInstall, push, test } from '../push.js'
 import { settingsSeed } from '../stage/Stage.js'
 import { attempt, friends, link, say, setHour, state, wipe } from '../store.js'
 import { setTheme, theme, type Theme } from '../theme.js'
 
-const HOURS = Array.from({ length: 16 }, (_, i) => i + 6)
 const THEMES = [
   { value: 'auto', label: 'Auto' },
   { value: 'light', label: 'Light' },
@@ -14,7 +14,7 @@ const THEMES = [
 ] as const satisfies readonly { value: Theme; label: string }[]
 
 const clock = (hour: number) =>
-  new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }).format(new Date(Date.UTC(2000, 0, 1, hour)))
+  hour === 24 ? 'Midnight' : new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }).format(new Date(Date.UTC(2000, 0, 1, hour)))
 
 export function Settings() {
   return (
@@ -63,16 +63,23 @@ function Nudges() {
           )}
         </>
       )}
-      {state.value && (
-        <label class="switch">
-          <span>Time of day</span>
-          <select value={state.value.remindHour} onChange={e => attempt(() => setHour(Number(e.currentTarget.value)))}>
-            {HOURS.map(h => <option key={h} value={h}>{clock(h)}</option>)}
-          </select>
-        </label>
-      )}
+      {state.value && <TimeOfDay saved={state.value.remindHour} />}
     </section>
   )
+}
+
+function TimeOfDay({ saved }: { saved: number }) {
+  const [picked, setPicked] = useState<number | null>(null)
+  const timer = useRef(0)
+  const pick = (hour: number) => {
+    setPicked(hour)
+    clearTimeout(timer.current)
+    timer.current = window.setTimeout(async () => {
+      await attempt(() => setHour(hour % 24))
+      setPicked(now => (now === hour ? null : now))
+    }, 400)
+  }
+  return <MorphBar label="Time of day" min={6} max={24} value={picked ?? (saved || 24)} format={clock} onPick={pick} />
 }
 
 function Key() {

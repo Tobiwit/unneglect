@@ -21,11 +21,16 @@ export function Chip({ friend: f }: { friend: Friend }) {
   )
 }
 
-/** Two tiles drifting apart as time passes. */
-export function Drift({ value, due }: { value: number; due: boolean }) {
+const BALLS = ['cyan', 'yellow', 'pink', 'violet', 'blue'] // same order as the morphing bar
+
+/** Balls that grow one after another until the reminder is due (`value` 1). */
+export function Balls({ value }: { value: number }) {
   return (
-    <span class={`drift ${due ? 'due' : ''}`} style={{ '--d': Math.min(1, Math.max(0, value)) }} aria-hidden="true">
-      <i /><i />
+    <span class="balls" aria-hidden="true">
+      {BALLS.map((color, i) => {
+        const full = Math.min(1, Math.max(0, value * BALLS.length - i))
+        return <i key={color} style={{ '--c': `var(--${color})`, '--full': full, '--i': i }} />
+      })}
     </span>
   )
 }

@@ -14,6 +14,12 @@ export interface Rhythm {
   unit: Unit
 }
 
+export interface FriendEvent {
+  id: string
+  title: string
+  day: Day
+}
+
 export interface Friend extends Rhythm {
   id: string
   name: string
@@ -24,10 +30,12 @@ export interface Friend extends Rhythm {
   lastContact: Day
   snoozedUntil: Day | null
   paused: boolean
+  /** upcoming only, soonest first */
+  events: FriendEvent[]
 }
 
 /** What the client may send; `photo` is a JPEG data URL, or null to remove it. */
-export type FriendInput = Omit<Friend, 'id'>
+export type FriendInput = Omit<Friend, 'id' | 'events'>
 
 export interface State {
   remindHour: number

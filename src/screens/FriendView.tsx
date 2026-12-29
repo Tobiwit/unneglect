@@ -3,6 +3,7 @@ import { add, daysBetween, nextOn } from '../../shared/schedule.js'
 import type { Friend } from '../../shared/types.js'
 import { moment, texted } from '../moment.js'
 import { attempt, editFriend, say, snooze, today } from '../store.js'
+import { Events } from './Events.js'
 import { ago, ahead, date, isSnoozed, rhythm } from '../words.js'
 
 export function FriendView({ f }: { f: Friend }) {
@@ -17,6 +18,7 @@ export function FriendView({ f }: { f: Friend }) {
       <h1>{f.name}</h1>
       <p class="lead">{days <= 0 ? 'You talked today.' : days === 1 ? 'You talked yesterday.' : `It's been ${days} days.`}</p>
       <Note f={f} />
+      <Events f={f} />
       <dl>
         <div><dt>Last contact</dt><dd>{date(f.lastContact, day)}, {ago(f.lastContact, day)}</dd></div>
         <div><dt>Rhythm</dt><dd>{rhythm(f)}</dd></div>

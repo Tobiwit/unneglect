@@ -2,11 +2,11 @@ import { signal } from '@preact/signals'
 import { useState } from 'preact/hooks'
 import { bySoonest, drift, nextOn } from '../../shared/schedule.js'
 import type { Friend } from '../../shared/types.js'
-import { Chip, Drift, Glyph, Link } from '../parts.js'
+import { Balls, Chip, Glyph, Link } from '../parts.js'
 import { enable, needsInstall, push } from '../push.js'
 import { openFriend } from '../stage/Stage.js'
 import { attempt, failed, friends, today } from '../store.js'
-import { ago, ahead, date, headline, isDue, isSnoozed } from '../words.js'
+import { ago, ahead, date, headline, isDue, isSnoozed, upcoming } from '../words.js'
 import { KeyForm } from './Settings.js'
 
 export function Home() {
@@ -31,6 +31,7 @@ function Row({ f }: { f: Friend }) {
   const day = today.value
   const next = nextOn(f)
   const due = isDue(f, day)
+  const event = upcoming(f, day)[0]
   const when = !next ? 'paused' : ahead(next, day)
   return (
     <li>
@@ -43,12 +44,13 @@ function Row({ f }: { f: Friend }) {
         <span class="who">
           <strong>{f.name}</strong>
           <span><span class="sr">Last contacted </span>{ago(f.lastContact, day)}<span class="on">{date(f.lastContact, day)}</span></span>
+          {event && <span class="event">{event.title}, {ahead(event.day, day)}</span>}
         </span>
         <span class="when">
           <span class={due ? 'due' : ''}><span class="sr">Next reminder </span>{when}</span>
           {f.paused || isSnoozed(f, day)
             ? <span class="state">{f.paused ? 'no nudges' : 'snoozed'}</span>
-            : <Drift value={drift(f, day)} due={due} />}
+            : <Balls value={drift(f, day)} />}
         </span>
       </a>
     </li>

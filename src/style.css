@@ -115,14 +115,20 @@ h2 { font-size: 1.125rem; font-weight: 650; letter-spacing: -0.01em; }
 .who strong { display: block; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .who > span { color: var(--dim); font-size: 0.9375rem; }
 .who .on::before { content: ' · '; }
+.who .event { display: block; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .when { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 7px; font-size: 0.9375rem; color: var(--dim); }
 .when .due { color: var(--ink); font-weight: 650; }
 .when .state { font-size: 0.8125rem; line-height: 10px; }
 
-.drift { position: relative; width: 46px; height: 10px; color: var(--dim); }
-.drift i { position: absolute; top: 0; left: 0; width: 14px; height: 10px; border-radius: 4px; background: currentColor; opacity: 0.5; }
-.drift i + i { transform: translateX(calc(12px + 20px * var(--d))); opacity: 1; transition: transform 0.6s var(--ease); }
-.drift.due { color: var(--act); }
+.balls { display: flex; gap: 3px; }
+.balls i { position: relative; width: 11px; height: 11px; }
+.balls i::before, .balls i::after { content: ''; position: absolute; inset: 0; border-radius: 50%; }
+.balls i::before { background: var(--dim); opacity: 0.35; transform: scale(0.36); }
+.balls i::after {
+  background: var(--c); transform: scale(calc(0.36 * min(1, var(--full) * 1000) + 0.64 * var(--full)));
+  transition: transform 0.5s calc(var(--i) * 60ms) var(--ease);
+}
+@starting-style { .balls i::after { transform: scale(0); } }
 
 .nudge { margin-top: 18px; padding: 16px; border-radius: 20px; background: var(--soft); }
 .nudge p { text-wrap: pretty; }
@@ -144,6 +150,23 @@ dl div + div { border-top: 1px solid var(--line); }
 dt { color: var(--dim); }
 dd { margin: 0; text-align: right; font-weight: 550; }
 dd::first-letter { text-transform: uppercase; }
+
+/* Events */
+.events { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.events ul:empty { display: none; }
+.events li { display: flex; align-items: center; gap: 14px; padding: 7px 0; }
+.events li .icon { margin: 0 -12px 0 0; color: var(--dim); }
+.events form { gap: 14px; animation: enter 0.26s var(--ease); }
+.screen:has(.events form) .actions { display: none; }
+.events .row { display: flex; gap: 8px; }
+.day {
+  flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  width: 46px; height: 46px; border-radius: 14px; font-size: 0.75rem; font-weight: 600; line-height: 1.1;
+}
+.day b { font-size: 1.125rem; font-weight: 700; }
+.what { flex: 1; min-width: 0; }
+.what strong { display: block; font-weight: 650; overflow-wrap: anywhere; line-height: 1.25; }
+.what > span { color: var(--dim); font-size: 0.9375rem; }
 
 .actions {
   position: sticky; bottom: 0; z-index: 1; margin: auto calc(-1 * var(--side)) calc(-24px - env(safe-area-inset-bottom));
@@ -208,10 +231,24 @@ form { flex: 1; display: flex; flex-direction: column; gap: 22px; }
 }
 .switch input:checked { background: var(--act); }
 .switch input:checked::after { transform: translateX(24px); }
-.switch select { width: auto; min-height: 44px; padding: 8px 14px; }
 
 .confirm p { margin-bottom: 10px; }
 .confirm > div { display: flex; gap: 8px; }
+
+/* Morphing bar */
+.screen .morph p { display: flex; justify-content: space-between; align-items: baseline; color: var(--ink); font-weight: 600; }
+.morph p strong { font-size: 1.375rem; font-weight: 700; letter-spacing: -0.02em; }
+.track {
+  border-radius: 20px; color: var(--dim); font-size: 0.875rem; cursor: grab;
+  touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.track:active { cursor: grabbing; }
+.track svg { display: block; overflow: visible; }
+.ends { display: flex; justify-content: space-between; }
+.stops { position: relative; height: 32px; }
+.stops span { position: absolute; top: 2px; transform: translateX(-50%); white-space: nowrap; transition: color 0.2s; }
+.stops .on { color: var(--ink); font-weight: 650; }
+.other { align-self: flex-start; margin-top: -10px; }
 
 /* Settings */
 .settings section { display: flex; flex-direction: column; gap: 12px; margin-top: 28px; }

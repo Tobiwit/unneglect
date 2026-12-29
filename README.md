@@ -29,8 +29,9 @@ Needs iOS 16.4 or later. Open the site in Safari, tap Share, then **Add to Home 
 ## How reminders behave
 
 - A reminder is due when the last contact plus the interval has passed. Snoozing can only push it later.
-- It arrives in the chosen hour of the device's timezone. A failed or late run is retried for up to three hours, then waits for the next day.
+- It arrives in the chosen hour of the device's timezone. A failed or late run is retried for up to three hours, then waits for the next day. Midnight means the very start of the day, so an event on the 14th is announced at 0:00 on the 14th.
 - At most one notification a day. Several due people share one.
+- Events are announced once, on their day, at the same hour. The regular nudge then waits until the next day. Pausing a friend doesn't silence their events.
 - Someone still waiting is mentioned again after a week, not daily.
 - Subscriptions that the push service reports as gone are deleted. The app registers again the next time it's opened.
 

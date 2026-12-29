@@ -23,6 +23,8 @@ export function ahead(day: Day, today: Day) {
   return n <= 30 ? `in ${n} days` : date(day, today)
 }
 
+export const upcoming = (f: Friend, today: Day) => f.events.filter(e => e.day >= today)
+
 export const isSnoozed = (f: Friend, today: Day) => !f.paused && f.snoozedUntil !== null && f.snoozedUntil > today
 export const isDue = (f: Friend, today: Day) => (nextOn(f) ?? '9999') <= today
 

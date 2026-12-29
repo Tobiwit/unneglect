@@ -56,15 +56,18 @@ self.addEventListener('fetch', e => {
 self.addEventListener('push', e => {
   let data = {}
   try { data = e.data.json() } catch {}
-  const { title = 'Your people miss you. Well, probably.', body = '', url = '/', badge, friendId, snoozeUntil } = data
+  const { title = 'Your people miss you. Well, probably.', body = '', url = '/', badge, tag = 'nudge', friendId, snoozeUntil } = data
   e.waitUntil(Promise.all([
     self.registration.showNotification(title, {
       body,
       icon: '/icon-192.png',
       badge: '/badge.png',
-      tag: 'nudge', // a newer nudge replaces an unread one
+      tag, // a newer nudge replaces an unread one
       data: { url, friendId, snoozeUntil },
-      actions: friendId ? [{ action: 'contact', title: "I've texted them" }, { action: 'snooze', title: 'Snooze 3 days' }] : [],
+      actions: [
+        ...(friendId ? [{ action: 'contact', title: "I've texted them" }] : []),
+        ...(snoozeUntil ? [{ action: 'snooze', title: 'Snooze 3 days' }] : []),
+      ],
     }),
     badge !== undefined && navigator.setAppBadge?.(badge).catch(() => {}),
   ]))

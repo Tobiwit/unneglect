@@ -4,7 +4,7 @@ import type { Friend, FriendInput, State } from '../shared/types.js'
 import { api, ApiError } from './api.js'
 import { finish } from './router.js'
 
-const CACHE = 'unneglect:state'
+const CACHE = 'unneglect:state:2' // bump when the shape of State changes
 export const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
 
 function cached(): State | null {
@@ -95,6 +95,14 @@ export async function contact(f: Friend) {
 
 export async function snooze(f: Friend, until: string) {
   put(await api<Friend>('POST', `/friends/${f.id}/snooze`, { until }))
+}
+
+export async function addEvent(f: Friend, title: string, day: string) {
+  put(await api<Friend>('POST', `/friends/${f.id}/events`, { title, day }))
+}
+
+export async function removeEvent(f: Friend, id: string) {
+  put(await api<Friend>('DELETE', `/friends/${f.id}/events/${id}`))
 }
 
 export async function removeFriend(f: Friend) {
